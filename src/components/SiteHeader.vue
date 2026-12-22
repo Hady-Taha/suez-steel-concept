@@ -132,12 +132,13 @@ onBeforeUnmount(() => {
 
   <!-- Mobile menu -->
   <div
-    class="fixed inset-0 z-40 bg-ink transition-[clip-path] duration-700 ease-(--ease-expo) lg:hidden"
+    class="fixed inset-0 z-40 overflow-y-auto overscroll-contain bg-ink transition-[clip-path] duration-700 ease-(--ease-expo) lg:hidden"
     :class="open ? 'pointer-events-auto' : 'pointer-events-none'"
     :style="{ clipPath: open ? 'inset(0% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)' }"
     :aria-hidden="!open"
   >
-    <div class="container-x flex h-full flex-col justify-between pb-10 pt-28">
+    <!-- min-h, not h: on a short screen the list scrolls instead of losing its last button -->
+    <div class="container-x flex min-h-full flex-col justify-between gap-8 pb-10 pt-28">
       <nav class="flex flex-col" aria-label="Mobile">
         <button
           v-for="(link, i) in t.nav.links"

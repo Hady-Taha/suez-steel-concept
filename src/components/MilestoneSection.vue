@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { gsap, revealUp } from '@/lib/gsap'
 import { useGsap } from '@/composables/useGsap'
 import { useLocale } from '@/composables/useLocale'
@@ -8,16 +8,47 @@ import { assets } from '@/data/assets'
 
 const { t } = useLocale()
 const root = ref(null)
+const pin = ref(null)
+const story = ref(null)
+
+/* The scene is pinned at exactly one screen tall, so its story has to fit in
+   that screen — under the header where it can. On a small phone, or one that
+   draws text larger than the page asked for, it may not. Then the story is
+   first set tighter, and if it still cannot fit, the scene is left unpinned
+   and simply as tall as its story needs. Returns whether it can be pinned. */
+const HEADER_ROOM = 84
+const EDGE_ROOM = 16
+
+function settle() {
+  const scene = pin.value
+  const spare = () => scene.offsetHeight - story.value.offsetHeight
+
+  // Too short for a full-screen scene at all (a phone on its side).
+  if (window.matchMedia('(max-height: 479px)').matches) {
+    scene.dataset.fit = 'still'
+    return false
+  }
+
+  scene.removeAttribute('data-fit')
+  if (spare() >= HEADER_ROOM) return true
+  scene.dataset.fit = 'tight'
+  if (spare() >= EDGE_ROOM) return true
+  scene.dataset.fit = 'still'
+  return false
+}
+
+// Also without animation (reduced motion), where the setup below never runs.
+onMounted(settle)
 
 useGsap(root, ({ q, mm }) => {
   // Pinned: a framed photograph opens up to fill the screen, then the story lands.
   // `from` is where the frame starts.
-  const scene = (from) =>
+  const pinned = (from) =>
     gsap
       .timeline({
         defaults: { ease: 'power2.inOut' },
         scrollTrigger: {
-          trigger: q('.ms-pin')[0],
+          trigger: pin.value,
           start: 'top top',
           end: '+=150%',
           pin: true,
@@ -33,23 +64,34 @@ useGsap(root, ({ q, mm }) => {
       .from(q('.ms-item'), { y: 60, opacity: 0, duration: 0.45, stagger: 0.07, ease: 'power2.out' }, 0.72)
       .to({}, { duration: 0.3 })
 
-  // Wide screens: the frame sits over the right of the picture, where the subjects are.
-  mm.add('(min-width: 768px) and (min-height: 480px)', () => scene('inset(19% 6% 19% 47%)'))
-  // Narrow screens: the frame sits high (faces in view) and the year goes below it.
-  mm.add('(max-width: 767px) and (min-height: 480px)', () => scene('inset(11% 7% 40% 7%)'))
-
-  // Too short to hold a full-screen scene (a phone on its side): no pinning —
-  // the photograph is simply there and the story fades in.
-  mm.add('(max-height: 479px)', () => {
+  // Unpinned: the photograph is simply there, drifting a little as it passes,
+  // and the story fades in.
+  const still = () => {
     gsap.set(q('.ms-year, .ms-intro'), { autoAlpha: 0 })
+    gsap.fromTo(
+      q('.ms-img'),
+      { scale: 1.14 },
+      { scale: 1, ease: 'none', scrollTrigger: { trigger: pin.value, start: 'top bottom', end: 'bottom top', scrub: true } },
+    )
     revealUp(q('.ms-item'), { stagger: 0.08 })
+  }
+
+  // Wide screens: the frame sits over the right of the picture, where the subjects are.
+  mm.add('(min-width: 768px)', () => {
+    if (settle()) pinned('inset(19% 6% 19% 47%)')
+    else still()
+  })
+  // Narrow screens: the frame sits high (faces in view) and the year goes below it.
+  mm.add('(max-width: 767px)', () => {
+    if (settle()) pinned('inset(11% 7% 40% 7%)')
+    else still()
   })
 })
 </script>
 
 <template>
   <section id="milestone" ref="root" class="bg-ink text-white">
-    <div class="ms-pin relative flex h-svh flex-col overflow-hidden">
+    <div ref="pin" class="ms-pin relative flex h-svh flex-col overflow-hidden">
       <!-- before the photograph opens -->
       <div
         class="pointer-events-none absolute inset-y-0 left-[4.5vw] flex flex-col justify-center max-md:top-[64%] max-md:justify-start"
@@ -81,8 +123,8 @@ useGsap(root, ({ q, mm }) => {
 
       <!-- The copy stays on the physical left in both directions, so it never
            covers the subjects on the right of the photograph. -->
-      <div class="ms-body container-x relative z-10 mt-auto pb-10 md:pb-14">
-        <div class="grid items-end gap-8 lg:grid-cols-12">
+      <div ref="story" class="ms-body container-x relative z-10 mt-auto pb-10 md:pb-14">
+        <div class="ms-grid grid items-end gap-8 lg:grid-cols-12">
           <div class="lg:col-span-7 rtl:lg:col-start-6 rtl:lg:row-start-1">
             <p class="ms-item eyebrow flex items-center gap-4 text-ember">
               <span class="h-px w-10 bg-ember" aria-hidden="true"></span>
@@ -103,7 +145,7 @@ useGsap(root, ({ q, mm }) => {
           </div>
 
           <ul
-            class="ms-item grid grid-cols-3 gap-5 border-t border-white/25 pt-5 lg:col-span-4 lg:col-start-9 rtl:lg:col-start-1 rtl:lg:row-start-1"
+            class="ms-stats ms-item grid grid-cols-3 gap-5 border-t border-white/25 pt-5 lg:col-span-4 lg:col-start-9 rtl:lg:col-start-1 rtl:lg:row-start-1"
           >
             <li v-for="stat in t.milestone.stats" :key="stat.k">
               <p class="ms-stat display [--fs:clamp(2rem,3.6vw,3.6rem)]">{{ stat.v }}</p>
@@ -145,11 +187,37 @@ useGsap(root, ({ q, mm }) => {
   }
 }
 
-/* Too short for a full-screen scene: it is not pinned, so give it room. */
-@media (max-height: 479px) {
-  .ms-pin {
-    height: auto;
-    min-height: 640px;
-  }
+/* The story set tighter, when it would not otherwise fit the pinned screen —
+   see settle(). */
+.ms-pin[data-fit='tight'] .ms-body {
+  padding-bottom: 1.5rem;
+}
+
+.ms-pin[data-fit='tight'] .ms-grid {
+  gap: 1.25rem;
+}
+
+.ms-pin[data-fit='tight'] .ms-title {
+  margin-top: 0.75rem;
+}
+
+.ms-pin[data-fit='tight'] .ms-text {
+  margin-top: 0.9rem;
+  line-height: 1.7;
+}
+
+.ms-pin[data-fit='tight'] .ms-cta {
+  margin-top: 1.1rem;
+}
+
+.ms-pin[data-fit='tight'] .ms-stats {
+  padding-top: 0.9rem;
+}
+
+/* Not pinned: as tall as the story needs, the photograph clear above it. */
+.ms-pin[data-fit='still'] {
+  height: auto;
+  min-height: max(100svh, 640px);
+  padding-top: 34svh;
 }
 </style>

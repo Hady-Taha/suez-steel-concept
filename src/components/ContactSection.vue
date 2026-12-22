@@ -113,7 +113,7 @@ useGsap(root, ({ q }) => {
             <p class="eyebrow text-ink/60">{{ t.contact.sales }}</p>
             <ul class="mt-4 space-y-2">
               <li v-for="phone in contact.phones.sales" :key="phone.tel">
-                <a :href="`tel:${phone.tel}`" class="link-draw font-mono text-[1.02rem] font-medium" dir="ltr">
+                <a :href="`tel:${phone.tel}`" class="contact-phone link-draw font-mono text-[1.02rem] font-medium" dir="ltr">
                   {{ phone.label }}
                 </a>
               </li>
@@ -124,7 +124,7 @@ useGsap(root, ({ q }) => {
             <p class="eyebrow text-ink/60">{{ t.contact.factory }}</p>
             <ul class="mt-4 space-y-2">
               <li v-for="phone in contact.phones.factory" :key="phone.tel">
-                <a :href="`tel:${phone.tel}`" class="link-draw font-mono text-[1.02rem] font-medium" dir="ltr">
+                <a :href="`tel:${phone.tel}`" class="contact-phone link-draw font-mono text-[1.02rem] font-medium" dir="ltr">
                   {{ phone.label }}
                 </a>
               </li>
@@ -149,3 +149,18 @@ useGsap(root, ({ q }) => {
     </div>
   </section>
 </template>
+
+<style scoped>
+/* Phones: the two columns of numbers are narrow. A number follows the
+   reader's text size (--tz, see src/lib/textZoom.js) only as far as its
+   column allows, so it stays on one line instead of breaking in two. */
+@media (max-width: 639px) {
+  .contact-col {
+    container-type: inline-size;
+  }
+
+  .contact-phone {
+    font-size: calc(min(1.02rem * var(--tz, 1), 12cqi) / var(--tz, 1));
+  }
+}
+</style>

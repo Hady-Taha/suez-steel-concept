@@ -10,5 +10,9 @@ import '@fontsource/ibm-plex-sans-arabic/600.css'
 
 import './style.css'
 import App from './App.vue'
+import { applyTextZoom } from './lib/textZoom'
+
+// Before anything is laid out: every headline's size depends on it.
+applyTextZoom()
 
 createApp(App).mount('#app')

@@ -88,9 +88,11 @@
   /* Sizes are set through --fs (e.g. class="display [--fs:clamp(...)]") so
      one multiplier can rescale every headline: Arabic display type is not
      condensed, so it runs at a smaller scale to occupy the same measure. */
+  /* --tz is the browser's own text enlargement (src/lib/textZoom.js): headlines
+     are sized against the screen, so they are held at their designed size. */
   .display {
     font-family: var(--font-display);
-    font-size: calc(var(--fs, 1em) * var(--display-scale, 1));
+    font-size: calc(var(--fs, 1em) * var(--display-scale, 1) / var(--tz, 1));
     font-stretch: 66%;
     font-weight: 800;
     text-transform: uppercase;
@@ -158,10 +160,21 @@
     letter-spacing: 0.14em;
     text-transform: uppercase;
     white-space: nowrap;
+    max-width: 100%;
     clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
     transition:
       background-color 0.35s var(--ease-expo),
       color 0.35s var(--ease-expo);
+  }
+
+  /* Phones: a long label (or one the browser has enlarged) wraps inside the
+     plate instead of running off the side of the screen. */
+  @media (max-width: 639px) {
+    .btn {
+      white-space: normal;
+      text-align: start;
+      line-height: 1.45;
+    }
   }
 
   [dir='rtl'] .btn {

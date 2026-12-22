@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { gsap } from '@/lib/gsap'
 import { useGsap } from '@/composables/useGsap'
 import { useLocale } from '@/composables/useLocale'
@@ -11,6 +11,46 @@ import EmberField from '@/components/ui/EmberField.vue'
 
 const { t } = useLocale()
 const root = ref(null)
+const wordBox = ref(null)
+
+/* The wordmark is one unbreakable line sized from the screen's width, with
+   little room to spare. A phone that draws type larger than the page asked
+   for (a big system font size, an in-app browser's text zoom, a wider
+   fallback font) would push its end off the screen — so it is measured as it
+   is really drawn, and shrunk to fit when it has to be. */
+const TOO_WIDE = 0.97 // of the footer's width: past this it is fitted…
+const FITTED = 0.94 // …to this, leaving a little air at each side
+
+function fitWord() {
+  const box = wordBox.value
+  const line = box?.querySelector('.footer-type')
+  if (!line || !box.clientWidth) return
+
+  const fit = parseFloat(box.style.getPropertyValue('--fit')) || 1
+  const drawn = document.createRange()
+  drawn.selectNodeContents(line)
+  const natural = drawn.getBoundingClientRect().width / fit
+  if (!natural) return
+
+  const width = box.clientWidth
+  const next = natural > width * TOO_WIDE ? (width * FITTED) / natural : 1
+  if (Math.abs(next - fit) > 0.005) box.style.setProperty('--fit', next.toFixed(3))
+}
+
+let wordObserver
+
+onMounted(() => {
+  fitWord()
+  wordObserver = new ResizeObserver(fitWord)
+  wordObserver.observe(wordBox.value)
+  // A font arriving late changes the word's width without resizing its box.
+  document.fonts?.addEventListener?.('loadingdone', fitWord)
+})
+
+onBeforeUnmount(() => {
+  wordObserver?.disconnect()
+  document.fonts?.removeEventListener?.('loadingdone', fitWord)
+})
 
 /* Nothing here may depend on reaching the exact end of the page. On a phone
    the footer is taller than the screen, and the browser's address bar changes
@@ -160,7 +200,7 @@ useGsap(root, ({ q, mm }) => {
       </div>
 
       <!-- Two copies of the wordmark: a faint one, and a molten one poured over it. -->
-      <div class="footer-word relative select-none" aria-hidden="true">
+      <div ref="wordBox" class="footer-word relative select-none" aria-hidden="true">
         <p class="footer-type display text-white/[0.07]">{{ t.footer.wordmark }}</p>
         <p
           class="footer-word-fill footer-type display absolute inset-0 bg-linear-to-t from-ember-deep via-ember to-glow bg-clip-text text-transparent"
@@ -173,8 +213,10 @@ useGsap(root, ({ q, mm }) => {
 </template>
 
 <style scoped>
+/* --fit is set by fitWord() when the line would be wider than the screen. */
 .footer-type {
-  --fs: clamp(4rem, 21vw, 30rem);
+  --fs: clamp(2.5rem, 21vw, 30rem);
+  font-size: calc(var(--fs) * var(--display-scale, 1) / var(--tz, 1) * var(--fit, 1));
   white-space: nowrap;
   text-align: center;
   line-height: 0.92;
@@ -184,5 +226,12 @@ useGsap(root, ({ q, mm }) => {
   --display-scale: 0.58;
   line-height: 1.3;
   padding-bottom: 0.3em;
+}
+
+/* Phones: keep the word clear of the bottom edge and the gesture bar. */
+@media (max-width: 1023px) {
+  .footer-word {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
 }
 </style>
