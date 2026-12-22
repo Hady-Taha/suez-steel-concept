@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:," />
+    <title>Suez Steel — before / after film</title>
+    <script type="module" src="./film.js"></script>
+  </head>
+  <body>
+    <!--
+      The 15-second film, as a page. It is not opened directly: `node render.mjs`
+      loads it in headless Chrome at 1920 × 1080 and photographs it frame by frame.
+      The "after" half is the real site, running live in the iframes below.
+    -->
+    <div id="stage">
+      <div id="backdrop"></div>
+
+      <!-- AFTER: the new site, live -->
+      <div id="new" class="win">
+        <!-- 1440 × 810, shown at 133%: the same viewport the old site was
+             photographed at, and text large enough to read on a phone. -->
+        <iframe id="site" src="/" title="New site" width="1440" height="810"></iframe>
+        <div id="shutter"></div>
+      </div>
+
+      <!-- Hides the new site until the curtain has closed over the old one.
+           (A hidden iframe may stop animating, so it is covered instead.) -->
+      <div id="cover"></div>
+
+      <!-- BEFORE: the current site -->
+      <div id="old" class="win">
+        <img id="old-img" src="./assets/old-ar.jpg" alt="" />
+      </div>
+
+      <!-- End card -->
+      <div id="end">
+        <div id="phone">
+          <iframe id="mobile" src="/" title="New site on a phone" width="390" height="844"></iframe>
+          <span class="notch"></span>
+        </div>
+
+        <div id="end-copy">
+          <p class="end-eyebrow end-line"><span class="sq"></span>تصوّر مقترح للموقع</p>
+          <h1>
+            <span class="end-mask"><span class="end-title ember">السويس للصلب</span></span>
+            <span class="end-mask"><span class="end-title">بشكل جديد.</span></span>
+          </h1>
+          <ul>
+            <li class="chip"><span class="sq"></span>عربي + English</li>
+            <li class="chip"><span class="sq"></span>متجاوب مع الموبايل</li>
+            <li class="chip"><span class="sq"></span>حركة مع التمرير</li>
+          </ul>
+          <p class="stack end-line" dir="ltr">Vue 3 · Vite · Tailwind CSS · GSAP</p>
+        </div>
+      </div>
+
+      <!-- Caption band under the window -->
+      <div id="band">
+        <div class="tags">
+          <span id="tag-before" class="tag tag-ghost">قبل</span>
+          <span id="tag-after" class="tag tag-ember">بعد</span>
+        </div>
+        <div id="caps"></div>
+        <p id="sign" dir="ltr">SUEZ STEEL · WEBSITE CONCEPT</p>
+      </div>
+
+      <div id="curtain"></div>
+      <div id="progress"></div>
+      <div id="grain"></div>
+    </div>
+  </body>
+</html>

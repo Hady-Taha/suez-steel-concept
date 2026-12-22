@@ -1,0 +1,14 @@
+{
+  "name": "solbmisr-film",
+  "private": true,
+  "type": "module",
+  "description": "Renders the 15-second before/after film from the running site.",
+  "scripts": {
+    "old": "node shoot-old.mjs",
+    "sound": "node sound.mjs",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

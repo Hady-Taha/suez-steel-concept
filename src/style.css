@@ -1,0 +1,279 @@
+@import 'tailwindcss';
+
+/* The film tooling in /video is not part of the site — keep it out of the CSS. */
+@source not "../video";
+
+/* "stage:" — a screen wide AND tall enough for the pinned, full-screen
+   sections. Width alone is not enough: a laptop at 150% scaling is 1280 wide
+   but barely 550 tall. Keep in step with STAGE in src/lib/media.js. */
+@custom-variant stage (@media (min-width: 1024px) and (min-height: 480px));
+
+/* ------------------------------------------------------------------
+   Design tokens
+   Latin glyphs resolve to Archivo / Plex Mono, Arabic glyphs fall
+   through to Alexandria / Plex Sans Arabic in the same stack.
+------------------------------------------------------------------- */
+@theme {
+  --font-display: 'Archivo Variable', 'Alexandria Variable', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
+
+  --color-ink: #090b0e;
+  --color-coal: #0f1216;
+  --color-graphite: #171b21;
+  --color-slag: #262b33;
+  --color-steel: #8a939d;
+  --color-mist: #c9d0d6;
+  --color-bone: #efebe4;
+  --color-paper: #f8f6f1;
+  --color-ember: #ff5a1f;
+  --color-ember-deep: #dd3a10;
+  --color-glow: #ffb347;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ink);
+    color: var(--color-mist);
+    /* Keep the scrollbar's space while scrolling is locked (preloader, drawer,
+       video). Otherwise the page gets ~15px wider and narrower again, the text
+       re-wraps, and every scroll position measured before is off. */
+    scrollbar-gutter: stable;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: var(--color-ember);
+    color: var(--color-ink);
+  }
+
+  /* Letter-spacing breaks Arabic joining — never track Arabic text. */
+  [dir='rtl'] * {
+    letter-spacing: 0 !important;
+  }
+
+  img {
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ember);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .container-x {
+    width: 100%;
+    max-width: 1480px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4.5vw, 4.5rem);
+  }
+
+  /* Condensed, heavy, uppercase — the "stamped steel" headline voice. */
+  /* Sizes are set through --fs (e.g. class="display [--fs:clamp(...)]") so
+     one multiplier can rescale every headline: Arabic display type is not
+     condensed, so it runs at a smaller scale to occupy the same measure. */
+  .display {
+    font-family: var(--font-display);
+    font-size: calc(var(--fs, 1em) * var(--display-scale, 1));
+    font-stretch: 66%;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 0.9;
+    letter-spacing: -0.005em;
+  }
+
+  [dir='rtl'] .display {
+    font-weight: 700;
+    line-height: 1.32;
+  }
+
+  [dir='rtl'] {
+    --display-scale: 0.76;
+  }
+
+  /* Latin / numeric islands inside an Arabic page keep the full size. */
+  [dir='ltr'] {
+    --display-scale: 1;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  [dir='rtl'] .eyebrow {
+    font-size: 0.86rem;
+  }
+
+  .text-outline {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.32);
+  }
+
+  /* Stroked Arabic shows every glyph join, so fall back to a tint. */
+  [dir='rtl'] .text-outline {
+    -webkit-text-stroke: 0;
+    color: rgb(255 255 255 / 0.16);
+  }
+
+  .text-outline-ink {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(9 11 14 / 0.22);
+  }
+
+  [dir='rtl'] .text-outline-ink {
+    -webkit-text-stroke: 0;
+    color: rgb(9 11 14 / 0.1);
+  }
+
+  /* Buttons: a steel plate with one corner sheared off. */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.05rem 1.5rem 1.05rem 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+    transition:
+      background-color 0.35s var(--ease-expo),
+      color 0.35s var(--ease-expo);
+  }
+
+  [dir='rtl'] .btn {
+    font-size: 0.92rem;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+
+  .btn .btn-icon {
+    transition: transform 0.45s var(--ease-expo);
+  }
+
+  .btn:hover .btn-icon {
+    transform: translateX(5px);
+  }
+
+  [dir='rtl'] .btn .btn-icon {
+    transform: scaleX(-1);
+  }
+
+  [dir='rtl'] .btn:hover .btn-icon {
+    transform: scaleX(-1) translateX(5px);
+  }
+
+  .btn-ember {
+    background: var(--color-ember);
+    color: var(--color-ink);
+  }
+
+  .btn-ember:hover {
+    background: #fff;
+  }
+
+  .btn-ink {
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  .btn-ink:hover {
+    background: #fff;
+    color: var(--color-ink);
+  }
+
+  .btn-ghost {
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+    backdrop-filter: blur(10px);
+  }
+
+  .btn-ghost:hover {
+    background: #fff;
+    color: var(--color-ink);
+  }
+
+  .btn-line {
+    background: rgb(9 11 14 / 0.1);
+    color: var(--color-ink);
+  }
+
+  .btn-line:hover {
+    background: var(--color-ink);
+    color: #fff;
+  }
+
+  /* Underline that draws in from the reading-start edge. */
+  .link-draw {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    transition: background-size 0.5s var(--ease-expo);
+  }
+
+  [dir='rtl'] .link-draw {
+    background-position: 100% 100%;
+  }
+
+  .link-draw:hover {
+    background-size: 100% 1px;
+  }
+
+  /* SplitText line masks need a little air so descenders are not cut. */
+  .split-line {
+    padding-block: 0.06em;
+  }
+
+  [dir='rtl'] .split-line {
+    padding-block: 0.12em;
+  }
+}
+
+/* Film grain — sits above everything, never intercepts input. */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 1.2s steps(6) infinite;
+}
+
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -2%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain {
+    animation: none;
+  }
+}
