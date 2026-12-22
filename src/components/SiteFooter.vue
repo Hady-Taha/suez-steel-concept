@@ -12,35 +12,76 @@ import EmberField from '@/components/ui/EmberField.vue'
 const { t } = useLocale()
 const root = ref(null)
 
-useGsap(root, ({ q }) => {
-  const through = { trigger: root.value, start: 'top bottom', end: 'bottom bottom', scrub: true }
+/* Nothing here may depend on reaching the exact end of the page. On a phone
+   the footer is taller than the screen, and the browser's address bar changes
+   the screen height mid-scroll, so the last few dozen pixels of the measured
+   scroll range are often never reached. Every scrubbed range below therefore
+   ends a little early. */
+useGsap(root, ({ q, mm }) => {
+  const footer = root.value
+  const word = q('.footer-word')[0]
+  const fill = q('.footer-word-fill')
+  const glow = q('.footer-glow')
 
-  // The footer is "uncovered": it holds still while the page above lifts off it.
-  gsap.fromTo(q('.footer-inner'), { yPercent: -24 }, { yPercent: 0, ease: 'none', scrollTrigger: through })
+  // The footer is "uncovered": it holds back while the page above lifts off it.
+  // The slide is over by the time the footer's top is a third of the way up the
+  // screen, so on a tall (phone) footer the logo and intro are never left
+  // clipped above its top edge.
+  gsap.fromTo(
+    q('.footer-inner'),
+    { y: () => -Math.min(footer.offsetHeight * 0.24, window.innerHeight * 0.3) },
+    {
+      y: 0,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: footer,
+        start: 'top bottom',
+        end: () => (footer.offsetHeight > window.innerHeight * 0.8 ? 'top 30%' : 'bottom 106%'),
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    },
+  )
 
   // The wordmark rises into place as the page runs out…
-  gsap.from(q('.footer-word'), { yPercent: 55, ease: 'none', scrollTrigger: through })
+  gsap.from(word, {
+    yPercent: 55,
+    ease: 'none',
+    scrollTrigger: { trigger: footer, start: 'top bottom', end: 'bottom 106%', scrub: true },
+  })
 
-  // …and the last stretch of scroll pours molten metal into it — the payoff
-  // for reaching the end.
-  gsap.fromTo(
-    q('.footer-word-fill'),
-    { clipPath: 'inset(100% 0% 0% 0%)' },
-    {
-      clipPath: 'inset(0% 0% 0% 0%)',
-      ease: 'none',
-      scrollTrigger: { trigger: root.value, start: 'bottom 150%', end: 'bottom bottom', scrub: 0.4 },
-    },
-  )
-  gsap.fromTo(
-    q('.footer-glow'),
-    { opacity: 0 },
-    {
-      opacity: 1,
-      ease: 'none',
-      scrollTrigger: { trigger: root.value, start: 'bottom 150%', end: 'bottom bottom', scrub: 0.4 },
-    },
-  )
+  // …and molten metal pours into it — the payoff for reaching the end.
+  const from = { clipPath: 'inset(100% 0% 0% 0%)' }
+  const to = { clipPath: 'inset(0% 0% 0% 0%)' }
+
+  // Wide screens: the wordmark is tall, so the pour follows the scroll.
+  mm.add('(min-width: 1024px)', () => {
+    const pour = { trigger: footer, start: 'bottom 156%', end: 'bottom 106%', scrub: 0.4 }
+    gsap.fromTo(fill, from, { ...to, ease: 'none', scrollTrigger: pour })
+    gsap.fromTo(glow, { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: pour })
+  })
+
+  // Phones: the wordmark is only a thumb's height, on screen for the last
+  // sliver of scroll — too short to scrub. Pour it once, the moment it is
+  // really in view (IntersectionObserver sees the live screen, address bar and all).
+  mm.add('(max-width: 1023px)', () => {
+    const pour = gsap
+      .timeline({ paused: true })
+      .fromTo(fill, from, { ...to, duration: 1.5, ease: 'power2.inOut' }, 0.1)
+      .fromTo(glow, { opacity: 0 }, { opacity: 1, duration: 1.5, ease: 'power2.out' }, 0.1)
+
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) pour.play()
+        // Scrolled back up past it: empty the mould so it pours again next time.
+        else if (entry.boundingClientRect.top > 0) pour.pause(0)
+      },
+      { threshold: 0.55 },
+    )
+    seen.observe(word)
+
+    return () => seen.disconnect()
+  })
 })
 </script>
 

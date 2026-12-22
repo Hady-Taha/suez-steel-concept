@@ -38,7 +38,9 @@ watch(introStarted, (started) => started && intro?.play())
 </script>
 
 <template>
-  <section id="top" ref="root" class="hero relative flex h-svh min-h-[640px] flex-col overflow-hidden bg-ink">
+  <!-- At least one screen tall, and taller when the copy needs it: the top
+       padding keeps the copy from ever sliding up underneath the fixed header. -->
+  <section id="top" ref="root" class="hero relative flex min-h-svh flex-col overflow-hidden bg-ink pt-[88px]">
     <div class="hero-media absolute inset-0">
       <img
         :src="assets.hero"
@@ -113,10 +115,6 @@ watch(introStarted, (started) => started && intro?.play())
 /* Laptop-height screens (e.g. 1280 × 550 at 150% display scaling): the whole
    opening — headline, buttons and the facts strip — has to fit under the header. */
 @media (min-width: 1024px) and (max-height: 700px) {
-  .hero {
-    min-height: 480px;
-  }
-
   .hero-content {
     padding-bottom: 1.25rem;
   }
@@ -128,6 +126,28 @@ watch(introStarted, (started) => started && intro?.play())
 
   .hero-row {
     margin-top: 1.1rem;
+  }
+
+  .hero-facts {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+  }
+}
+
+/* Phones with little height left under the browser's own bars: tighten the
+   gaps so the headline, both buttons and the facts strip still open together. */
+@media (max-width: 639px) and (max-height: 720px) {
+  .hero-content {
+    padding-bottom: 1.25rem;
+  }
+
+  .hero-title {
+    margin-top: 0.75rem;
+  }
+
+  .hero-row {
+    margin-top: 1.1rem;
+    gap: 1.1rem;
   }
 
   .hero-facts {
